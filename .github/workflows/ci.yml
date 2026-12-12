@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, types, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: next-build
+          path: .next
+          include-hidden-files: true
+          retention-days: 1
+
+  e2e-and-api:
+    name: Playwright + Karate
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: maven }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: next-build, path: .next }
+      - name: Start app
+        run: |
+          npm run start > next.log 2>&1 &
+          npx --no-install wait-on -t 60000 http://localhost:3000/api/health
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright (desktop, iPad, phone)
+        run: npm run test:e2e
+      - name: Karate API tests
+        run: mvn -q -f karate/pom.xml test -DbaseUrl=$BASE_URL
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            playwright-report
+            karate/target/karate-reports
+            next.log
+          retention-days: 7

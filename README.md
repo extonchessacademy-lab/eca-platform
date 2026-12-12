@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Exton Chess Academy Platform
 
-## Getting Started
+Gamified chess learning for students 6–16 years (and adult learners): video and interactive lessons, puzzles,
+AI game review, family accounts, and Stripe memberships.
 
-First, run the development server:
+Spec: ECA Platform Architecture Spec (Claude Doc). Stack: Next.js 16 · TypeScript · Tailwind · Prisma/Neon Postgres ·
+Clerk · Stripe · Cloudflare Stream + R2 · Upstash Redis · PostHog · Sentry · SendGrid · Inngest · Terraform.
+
+## Getting started
 
 ```bash
+cp .env.example .env.local   # fill in dev/test values (never commit them)
+npm install                  # also generates the Prisma client
+npm run db:migrate           # needs DATABASE_URL
+npm run db:seed              # 3 tracks × 6 levels, 5 plans
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without Clerk keys the public site runs and protected areas (`/learn`, `/parent`, `/coach`, `/admin`) return 503.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What |
+|---|---|
+| `npm test` | Vitest unit tests (entitlements, AI caps, roles, XP, move validation, critical moments) |
+| `npm run test:e2e` | Playwright on desktop, iPad and phone, incl. axe accessibility (set `PW_CHANNEL=chrome` to use local Chrome) |
+| `npm run test:api` | Karate API features in `karate/` (needs the app running; `-DbaseUrl=` to target another env) |
+| `npm run typecheck` | Route typegen + `tsc` |
 
-## Learn More
+CI (`.github/workflows/ci.yml`) runs lint, types, unit tests and build, then Playwright and Karate against the built app.
 
-To learn more about Next.js, take a look at the following resources:
+## Layout
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/app          routes (App Router); src/proxy.ts = auth gate (Next 16 "proxy", formerly middleware)
+src/lib          domain logic: plans, ai-caps, entitlements, roles, xp, chess/*
+prisma           schema, seed
+tests/unit       Vitest      tests/e2e   Playwright      karate/   Karate API tests
+infra/terraform  IaC skeleton (Cloudflare, Vercel, Neon)
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Rules worth knowing
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- AI game reviews are capped per plan (8 / 20 / 30 a month). Never unlimited; enforced server-side.
+- Only critical moments (FEN + moves, no personal data) are sent to the LLM.
+- Reviews are stored as PENDING and shown only after admin approval.
+- XP changes only through the `XpEvent` ledger.
