@@ -1,21 +1,18 @@
 # ECA platform infrastructure.
-# Credentials come from environment variables, never from this repo:
-#   AWS_PROFILE (or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY), VERCEL_API_TOKEN, NEON_API_KEY
+# Credentials come from environment variables, never from this repo: AWS_PROFILE.
+# Scope: AWS video delivery only. Vercel and Neon already exist and are managed in their consoles
+# (add them here later with `terraform import`, never by creating new ones).
 # Cost decision (2026-12-13): videos are served from the existing S3 bucket via CloudFront signed
 # cookies instead of Cloudflare Stream; Cloudflare R2 dropped (files share the S3 bucket).
 
 terraform {
   required_version = ">= 1.8"
   required_providers {
-    aws    = { source = "hashicorp/aws", version = "~> 6.0" }
-    vercel = { source = "vercel/vercel", version = "~> 3.0" }
-    neon   = { source = "kislerdm/neon", version = "~> 0.9" }
+    aws = { source = "hashicorp/aws", version = "~> 6.0" }
   }
 }
 
 provider "aws" { region = var.aws_region }
-provider "vercel" {}
-provider "neon" {}
 
 variable "aws_region" {
   type    = string
@@ -43,17 +40,6 @@ variable "app_origins" {
   type    = list(string)
   default = ["https://extonchessacademy.com", "https://app.extonchessacademy.com"]
 }
-variable "github_repo" {
-  type    = string
-  default = "extonchessacademy-lab/eca-platform"
-}
-
-# --- Database: one Neon project, a branch per environment ---
-resource "neon_project" "eca" {
-  name      = "eca-platform"
-  region_id = "aws-us-east-1"
-}
-
 # --- Video: private S3 bucket (existing) + CloudFront with signed cookies ---
 data "aws_s3_bucket" "videos" {
   bucket = var.video_bucket
@@ -179,12 +165,6 @@ resource "aws_iam_role_policy" "mediaconvert" {
       { Effect = "Allow", Action = ["s3:PutObject"], Resource = "${data.aws_s3_bucket.videos.arn}/hls/*" },
     ]
   })
-}
-
-# --- Web app: Vercel project (created 2026-12-13; import with `terraform import vercel_project.web prj_PD1jDExS0vEYIVupEuCWRGcHm0YF`) ---
-resource "vercel_project" "web" {
-  name      = "eca-platform"
-  framework = "nextjs"
 }
 
 output "cloudfront_domain" { value = aws_cloudfront_distribution.videos.domain_name }
