@@ -131,19 +131,51 @@ resource "aws_cloudfront_distribution" "videos" {
   }
 }
 
-# CloudFront may read hls/* only.
+data "aws_caller_identity" "current" {}
+
+# The bucket policy is replaced as a whole, so it keeps ECA's existing statements:
+# AWS Cost & Usage Reports (billingreports) writing billing files into this bucket.
+# Then CloudFront may read hls/* only.
 resource "aws_s3_bucket_policy" "videos" {
   bucket = data.aws_s3_bucket.videos.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Sid       = "CloudFrontReadsHls"
-      Effect    = "Allow"
-      Principal = { Service = "cloudfront.amazonaws.com" }
-      Action    = "s3:GetObject"
-      Resource  = "${data.aws_s3_bucket.videos.arn}/hls/*"
-      Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.videos.arn } }
-    }]
+    Statement = [
+      {
+        Sid       = "Stmt1335892150622"
+        Effect    = "Allow"
+        Principal = { Service = "billingreports.amazonaws.com" }
+        Action    = ["s3:GetBucketAcl", "s3:GetBucketPolicy"]
+        Resource  = data.aws_s3_bucket.videos.arn
+        Condition = {
+          StringEquals = {
+            "aws:SourceArn"     = "arn:aws:cur:us-east-1:${data.aws_caller_identity.current.account_id}:definition/*"
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      },
+      {
+        Sid       = "Stmt1335892526596"
+        Effect    = "Allow"
+        Principal = { Service = "billingreports.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${data.aws_s3_bucket.videos.arn}/*"
+        Condition = {
+          StringEquals = {
+            "aws:SourceArn"     = "arn:aws:cur:us-east-1:${data.aws_caller_identity.current.account_id}:definition/*"
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      },
+      {
+        Sid       = "CloudFrontReadsHls"
+        Effect    = "Allow"
+        Principal = { Service = "cloudfront.amazonaws.com" }
+        Action    = "s3:GetObject"
+        Resource  = "${data.aws_s3_bucket.videos.arn}/hls/*"
+        Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.videos.arn } }
+      },
+    ]
   })
 }
 
