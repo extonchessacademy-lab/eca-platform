@@ -28,9 +28,10 @@ Never paste keys into chat or commit them. Use the least-privilege IAM user belo
    ```
 5. Apply (first time without a custom domain):
    ```powershell
+   $env:TF_VAR_cloudfront_public_key_pem = Get-Content cf-public.pem -Raw
    terraform init
-   terraform plan  -var "cloudfront_public_key_pem=$(Get-Content cf-public.pem -Raw)"
-   terraform apply -var "cloudfront_public_key_pem=$(Get-Content cf-public.pem -Raw)"
+   terraform plan -out tfplan
+   terraform apply tfplan
    terraform output
    ```
    Note `cloudfront_domain`, `cloudfront_key_pair_id`, `mediaconvert_role_arn`.
@@ -49,8 +50,10 @@ Signed cookies only reach CloudFront when the app and video host share a parent 
    Add the CNAME it shows at your DNS provider (Wix → Domains → Manage DNS). Wait for "Issued"; copy the ARN.
 2. Re-apply with the domain:
    ```powershell
-   terraform apply -var "cloudfront_public_key_pem=$(Get-Content cf-public.pem -Raw)" `
-     -var "media_domain=media.extonchessacademy.com" -var "media_certificate_arn=<ACM ARN>"
+   $env:TF_VAR_media_domain = "media.extonchessacademy.com"
+   $env:TF_VAR_media_certificate_arn = "<ACM ARN>"
+   terraform plan -out tfplan
+   terraform apply tfplan
    ```
    Then add DNS CNAME `media` → the `cloudfront_domain` output.
 3. Point the app at `app.extonchessacademy.com`: Vercel → eca-platform → Settings → Domains → Add, and create the CNAME it shows.

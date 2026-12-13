@@ -77,9 +77,12 @@ data "aws_cloudfront_cache_policy" "optimized" {
 resource "aws_cloudfront_response_headers_policy" "hls_cors" {
   name = "eca-hls-cors"
   cors_config {
+    # Cookies are sent (hls.js withCredentials), so CloudFront forbids "*": list what HLS playback sends.
     access_control_allow_credentials = true
-    access_control_allow_headers { items = ["*"] }
-    access_control_allow_methods { items = ["GET", "HEAD"] }
+    access_control_allow_headers { items = ["Range", "Origin", "Accept", "Content-Type"] }
+    access_control_expose_headers { items = ["Content-Length", "Content-Range", "Accept-Ranges"] }
+    access_control_max_age_sec = 3600
+    access_control_allow_methods { items = ["GET", "HEAD", "OPTIONS"] }
     access_control_allow_origins { items = var.app_origins }
     origin_override = true
   }
