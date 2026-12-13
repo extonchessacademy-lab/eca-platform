@@ -1,9 +1,7 @@
 # Terraform
 
-Skeleton only; not applied yet. Before the first `terraform apply`:
+AWS video delivery only (S3 + CloudFront signed cookies + MediaConvert role). Vercel and Neon are managed in
+their consoles. Step-by-step setup for Windows/PowerShell: [docs/setup-video-email.md](../../docs/setup-video-email.md).
 
-1. Choose remote state (Terraform Cloud free tier recommended).
-2. Export `CLOUDFLARE_API_TOKEN`, `VERCEL_API_TOKEN`, `NEON_API_KEY` in your shell or CI secrets.
-3. `terraform init && terraform plan -var cloudflare_account_id=...`
-
-Provider versions are pinned loosely; run `terraform init -upgrade` and review the lock file on first use.
+- Least-privilege IAM policy for the ops user: `iam-eca-ops-policy.json`.
+- State is local for now (`terraform.tfstate`, git-ignored); move to an S3 backend before a second person applies.

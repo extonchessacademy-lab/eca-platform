@@ -32,6 +32,19 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+  terraform:
+    name: Terraform fmt + validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
   e2e-and-api:
     name: Playwright + Karate
     needs: verify

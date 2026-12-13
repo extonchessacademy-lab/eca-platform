@@ -1,0 +1,36 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "VideoBucketSetupAndRead",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucket*", "s3:ListBucket", "s3:GetObject",
+        "s3:PutBucketPolicy", "s3:DeleteBucketPolicy", "s3:PutBucketPublicAccessBlock"
+      ],
+      "Resource": ["arn:aws:s3:::ecastore", "arn:aws:s3:::ecastore/*"]
+    },
+    {
+      "Sid": "CloudFront",
+      "Effect": "Allow",
+      "Action": "cloudfront:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "MediaConvertRoleOnly",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole", "iam:GetRole", "iam:DeleteRole", "iam:TagRole", "iam:UpdateAssumeRolePolicy",
+        "iam:PutRolePolicy", "iam:GetRolePolicy", "iam:DeleteRolePolicy", "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole", "iam:PassRole"
+      ],
+      "Resource": "arn:aws:iam::*:role/eca-mediaconvert"
+    },
+    {
+      "Sid": "Transcode",
+      "Effect": "Allow",
+      "Action": ["mediaconvert:CreateJob", "mediaconvert:GetJob", "mediaconvert:ListJobs", "mediaconvert:DescribeEndpoints"],
+      "Resource": "*"
+    }
+  ]
+}

@@ -47,3 +47,11 @@ next-env.d.ts
 /test-results
 /playwright-report
 /karate/target
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+cf-private.pem
+cf-private.b64
