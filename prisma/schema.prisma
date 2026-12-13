@@ -1,0 +1,493 @@
+// ECA Platform data model. See the Architecture Spec, section 3.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Identity, families, consent ----------
+
+enum Role {
+  STUDENT
+  PARENT
+  COACH
+  CONTENT_MANAGER
+  ADMIN
+}
+
+model Family {
+  id          String           @id @default(cuid())
+  clerkOrgId  String           @unique
+  name        String
+  members     User[]
+  consents    ConsentRecord[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  deletedAt   DateTime?
+}
+
+model User {
+  id               String            @id @default(cuid())
+  clerkId          String            @unique
+  email            String?           @unique
+  displayName      String
+  role             Role              @default(STUDENT)
+  familyId         String?
+  family           Family?           @relation(fields: [familyId], references: [id])
+  studentProfile   StudentProfile?
+  entitlements     Entitlement[]
+  subscriptions    Subscription[]
+  lessonProgress   LessonProgress[]
+  puzzleAttempts   PuzzleAttempt[]
+  games            Game[]
+  aiUsage          AiUsage[]
+  xpEvents         XpEvent[]
+  achievements     UserAchievement[]
+  notifications    Notification[]
+  policyAcks       PolicyAck[]
+  coachedTerms     TermEnrollment[]  @relation("CoachTerms")
+  studentTerms     TermEnrollment[]  @relation("StudentTerms")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  deletedAt        DateTime?
+
+  @@index([familyId])
+}
+
+model ConsentRecord {
+  id            String   @id @default(cuid())
+  familyId      String
+  family        Family   @relation(fields: [familyId], references: [id])
+  parentUserId  String
+  childUserId   String
+  method        String   // e.g. CARD_CHECK, SIGNED_FORM
+  policyVersion String
+  consentedAt   DateTime @default(now())
+  revokedAt     DateTime?
+
+  @@index([childUserId])
+}
+
+model StudentProfile {
+  userId        String    @id
+  user          User      @relation(fields: [userId], references: [id])
+  ageBand       String?   // "6-8", "9-12", "13-16", "adult"
+  uscfRating    Int?
+  fideRating    Int?
+  city          String?
+  country       String?
+  level         Int       @default(1)
+  xp            Int       @default(0)
+  puzzleRating  Int       @default(800)
+  streakDays    Int       @default(0)
+  lastActiveAt  DateTime?
+  updatedAt     DateTime  @updatedAt
+}
+
+// ---------- Curriculum ----------
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LessonType {
+  VIDEO
+  INTERACTIVE
+  MIXED
+}
+
+enum StepType {
+  INFO
+  FIND_MOVE
+  DRILL
+  QUIZ
+}
+
+/// Track: beginner | intermediate | advanced
+model LearningPath {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  title     String
+  order     Int
+  courses   Course[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+/// Level within a track: pawn | knight | bishop | rook | queen | king
+model Course {
+  id           String         @id @default(cuid())
+  pathId       String
+  path         LearningPath   @relation(fields: [pathId], references: [id])
+  slug         String
+  title        String
+  description  String?
+  order        Int
+  status       ContentStatus  @default(DRAFT)
+  modules      Module[]
+  entitlements Entitlement[]
+  reviews      Review[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+
+  @@unique([pathId, slug])
+}
+
+model Module {
+  id        String    @id @default(cuid())
+  courseId  String
+  course    Course    @relation(fields: [courseId], references: [id])
+  title     String
+  order     Int
+  lessons   Lesson[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Lesson {
+  id          String           @id @default(cuid())
+  moduleId    String
+  module      Module           @relation(fields: [moduleId], references: [id])
+  title       String
+  order       Int
+  type        LessonType       @default(MIXED)
+  status      ContentStatus    @default(DRAFT)
+  videoId     String?          @unique
+  video       Video?           @relation(fields: [videoId], references: [id])
+  steps       LessonStep[]
+  progress    LessonProgress[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  deletedAt   DateTime?
+}
+
+model LessonStep {
+  id            String    @id @default(cuid())
+  lessonId      String
+  lesson        Lesson    @relation(fields: [lessonId], references: [id])
+  order         Int
+  type          StepType
+  fen           String?
+  expectedMoves String[]  // SAN or UCI; any match passes
+  prompt        String?
+  hint          String?
+  explanation   String?
+
+  @@unique([lessonId, order])
+}
+
+model Video {
+  id             String   @id @default(cuid())
+  streamUid      String   @unique // Cloudflare Stream video id
+  durationSec    Int?
+  captionsStatus String   @default("PENDING")
+  chapters       Json?    // [{ title, startSec }]
+  lesson         Lesson?
+  createdAt      DateTime @default(now())
+}
+
+model LessonProgress {
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  lessonId         String
+  lesson           Lesson    @relation(fields: [lessonId], references: [id])
+  videoPositionSec Int       @default(0)
+  percentWatched   Int       @default(0)
+  stepsPassed      Int       @default(0)
+  score            Int?
+  completedAt      DateTime?
+  updatedAt        DateTime  @updatedAt
+
+  @@id([userId, lessonId])
+}
+
+// ---------- Puzzles & games ----------
+
+model Puzzle {
+  id            String          @id @default(cuid())
+  externalId    String?         @unique // e.g. Lichess puzzle id
+  fen           String
+  solutionMoves String[]        // UCI
+  themes        String[]
+  rating        Int
+  source        String          @default("lichess")
+  attempts      PuzzleAttempt[]
+  createdAt     DateTime        @default(now())
+
+  @@index([rating])
+}
+
+model PuzzleAttempt {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  puzzleId     String
+  puzzle       Puzzle   @relation(fields: [puzzleId], references: [id])
+  correct      Boolean
+  timeMs       Int
+  ratingBefore Int
+  ratingAfter  Int
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Game {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id])
+  pgn       String
+  source    String       @default("upload")
+  result    String?
+  review    GameReview?
+  createdAt DateTime     @default(now())
+}
+
+model GameReview {
+  id               String   @id @default(cuid())
+  gameId           String   @unique
+  game             Game     @relation(fields: [gameId], references: [id])
+  criticalMoments  Json
+  aiSummary        Json?
+  model            String
+  tokensIn         Int      @default(0)
+  tokensOut        Int      @default(0)
+  costCents        Int      @default(0)
+  createdAt        DateTime @default(now())
+}
+
+model AiUsage {
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+  month  String // YYYY-MM
+  count  Int    @default(0)
+
+  @@id([userId, month])
+}
+
+// ---------- Commerce ----------
+
+enum PlanInterval {
+  MONTH
+  HALF_YEAR
+  YEAR
+  TERM
+}
+
+enum EntitlementSource {
+  SUBSCRIPTION
+  PURCHASE
+  GRANT
+  TERM
+}
+
+enum EntitlementScope {
+  ALL
+  COURSE
+}
+
+enum TermType {
+  GROUP
+  ONE_ON_ONE
+}
+
+model Plan {
+  id                String         @id @default(cuid())
+  code              String         @unique // monthly | half_yearly | annual | group_term | one_on_one_term
+  name              String
+  interval          PlanInterval
+  priceCents        Int
+  stripePriceId     String?        @unique
+  aiReviewsPerMonth Int            @default(0)
+  active            Boolean        @default(true)
+  subscriptions     Subscription[]
+}
+
+model Subscription {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  planId           String
+  plan             Plan     @relation(fields: [planId], references: [id])
+  stripeCustomerId String
+  stripeSubId      String   @unique
+  status           String
+  currentPeriodEnd DateTime
+  cancelAtPeriodEnd Boolean @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Entitlement {
+  id        String            @id @default(cuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id])
+  source    EntitlementSource
+  sourceRef String?           // stripe sub id, payment id, term id, admin id
+  scope     EntitlementScope  @default(ALL)
+  courseId  String?
+  course    Course?           @relation(fields: [courseId], references: [id])
+  validFrom DateTime          @default(now())
+  validTo   DateTime?
+  createdAt DateTime          @default(now())
+
+  @@index([userId, validTo])
+}
+
+model TermEnrollment {
+  id           String   @id @default(cuid())
+  studentId    String
+  student      User     @relation("StudentTerms", fields: [studentId], references: [id])
+  coachId      String?
+  coach        User?    @relation("CoachTerms", fields: [coachId], references: [id])
+  termType     TermType
+  startDate    DateTime
+  classesTotal Int      @default(8)
+  classesUsed  Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
+model Payment {
+  id              String   @id @default(cuid())
+  stripePaymentId String   @unique
+  userId          String
+  amountCents     Int
+  currency        String   @default("usd")
+  status          String
+  createdAt       DateTime @default(now())
+  refunds         Refund[]
+}
+
+model Refund {
+  id             String   @id @default(cuid())
+  paymentId      String
+  payment        Payment  @relation(fields: [paymentId], references: [id])
+  stripeRefundId String   @unique
+  amountCents    Int
+  reason         String?
+  approvedBy     String
+  createdAt      DateTime @default(now())
+}
+
+model Coupon {
+  id                   String       @id @default(cuid())
+  code                 String       @unique
+  stripePromotionId    String       @unique
+  percentOff           Int?
+  amountOffCents       Int?
+  active               Boolean      @default(true)
+  redemptions          Redemption[]
+}
+
+model Redemption {
+  id        String   @id @default(cuid())
+  couponId  String
+  coupon    Coupon   @relation(fields: [couponId], references: [id])
+  userId    String
+  createdAt DateTime @default(now())
+}
+
+model WebhookEvent {
+  stripeEventId String   @id
+  type          String
+  processedAt   DateTime @default(now())
+}
+
+model PolicyAck {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  policyVersion String
+  acceptedAt    DateTime @default(now())
+}
+
+// ---------- Gamification ----------
+
+model XpEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  reason    String   // LESSON_COMPLETE, CHECKPOINT_FIRST_TRY, AI_REVIEW, STREAK_7, PUZZLE_SOLVED
+  amount    Int
+  refId     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Achievement {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  title       String
+  description String
+  rule        Json
+  awards      UserAchievement[]
+}
+
+model UserAchievement {
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+  awardedAt     DateTime    @default(now())
+
+  @@id([userId, achievementId])
+}
+
+// ---------- Reviews, notifications, audit ----------
+
+enum ModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Review {
+  id         String           @id @default(cuid())
+  rating     Int
+  name       String
+  role       String
+  email      String
+  text       String
+  consent    Boolean
+  courseId   String?
+  course     Course?          @relation(fields: [courseId], references: [id])
+  status     ModerationStatus @default(PENDING)
+  approvedBy String?
+  approvedAt DateTime?
+  ipHash     String?
+  createdAt  DateTime         @default(now())
+
+  @@index([status, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  type      String
+  channel   String    // EMAIL | IN_APP
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  actorId  String
+  action   String
+  entity   String
+  entityId String
+  before   Json?
+  after    Json?
+  at       DateTime @default(now())
+
+  @@index([entity, entityId])
+}
