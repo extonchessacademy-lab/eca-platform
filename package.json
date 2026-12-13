@@ -15,7 +15,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "stripe:sync": "tsx scripts/stripe-sync.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.0",
@@ -28,6 +29,7 @@
     "react": "19.3.1",
     "react-chessboard": "^5.12.4",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "stripe": "^23.3.0",
     "zod": "^4.6.7"
   },
