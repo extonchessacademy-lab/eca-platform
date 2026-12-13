@@ -29,7 +29,7 @@
     {
       "Sid": "Transcode",
       "Effect": "Allow",
-      "Action": ["mediaconvert:CreateJob", "mediaconvert:GetJob", "mediaconvert:ListJobs", "mediaconvert:DescribeEndpoints"],
+      "Action": ["mediaconvert:CreateJob", "mediaconvert:TagResource", "mediaconvert:GetJob", "mediaconvert:ListJobs", "mediaconvert:DescribeEndpoints"],
       "Resource": "*"
     }
   ]

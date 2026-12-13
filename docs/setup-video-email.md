@@ -11,6 +11,7 @@ Never paste keys into chat or commit them. Use the least-privilege IAM user belo
    ```
 2. AWS console → IAM → Users → **Create user** `eca-ops` (no console access).
    Permissions → **Create inline policy** → JSON → paste `infra/terraform/iam-eca-ops-policy.json` → name it `eca-ops`.
+   It includes `mediaconvert:TagResource`, because the transcode script tags its jobs.
    Then Security credentials → **Create access key** → "Command Line Interface".
 3. Save it as a profile (prompts for the key; region `us-east-1`, output `json`):
    ```powershell
