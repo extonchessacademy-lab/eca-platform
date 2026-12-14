@@ -32,6 +32,17 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+  secrets-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks (full history)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz | tar xz gitleaks
+          ./gitleaks git . --redact --exit-code 1
+
   terraform:
     name: Terraform fmt + validate
     runs-on: ubuntu-latest

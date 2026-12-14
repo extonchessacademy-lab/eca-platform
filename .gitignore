@@ -55,3 +55,6 @@ next-env.d.ts
 *.tfvars
 cf-private.pem
 cf-private.b64
+tfplan
+*.tfplan
+crash.log
