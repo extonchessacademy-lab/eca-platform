@@ -4,7 +4,8 @@ Gamified chess learning for students 6–16 years (and adult learners): video an
 AI game review, family accounts, and Stripe memberships.
 
 Spec: ECA Platform Architecture Spec (Claude Doc). Stack: Next.js 16 · TypeScript · Tailwind · Prisma/Neon Postgres ·
-Clerk · Stripe · Cloudflare Stream + R2 · Upstash Redis · PostHog · Sentry · SendGrid · Inngest · Terraform.
+Clerk · Stripe · S3 + CloudFront (HLS, signed cookies) · Upstash Redis · Sentry · Resend · Inngest · Terraform.
+PostHog is deferred until real users arrive. See `docs/adr/0001-cost-savings.md`.
 
 ## Getting started
 
@@ -36,12 +37,13 @@ src/app          routes (App Router); src/proxy.ts = auth gate (Next 16 "proxy",
 src/lib          domain logic: plans, ai-caps, entitlements, roles, xp, chess/*
 prisma           schema, seed
 tests/unit       Vitest      tests/e2e   Playwright      karate/   Karate API tests
-infra/terraform  IaC skeleton (Cloudflare, Vercel, Neon)
+infra/terraform  IaC: S3 + CloudFront + MediaConvert role, Vercel, Neon
 ```
 
 ## Rules worth knowing
 
 - AI game reviews are capped per plan (8 / 20 / 30 a month). Never unlimited; enforced server-side.
 - Only critical moments (FEN + moves, no personal data) are sent to the LLM.
-- Reviews are stored as PENDING and shown only after admin approval.
+- Reviews are stored as PENDING and shown only after admin approval; admins get a Resend alert.
+- Videos: originals in `s3://ecastore/chess/{track}/{level}/`, HLS (720p/1080p) in `hls/...` via `npm run video:transcode`. `/api/video/session` checks entitlements, then sets CloudFront cookies for that course folder only (2 h).
 - XP changes only through the `XpEvent` ledger.

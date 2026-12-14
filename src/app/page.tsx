@@ -15,7 +15,7 @@ export default function Home() {
         <Link href="/learn" className="rounded-full bg-foreground px-6 py-3 font-semibold text-background">
           Start learning
         </Link>
-        <Link href="#plans" className="rounded-full border border-current px-6 py-3 font-semibold">
+        <Link href="/plans" className="rounded-full border border-current px-6 py-3 font-semibold">
           See plans
         </Link>
       </div>

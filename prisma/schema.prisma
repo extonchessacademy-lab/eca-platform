@@ -34,6 +34,7 @@ model User {
   id               String            @id @default(cuid())
   clerkId          String            @unique
   email            String?           @unique
+  stripeCustomerId String?           @unique
   displayName      String
   role             Role              @default(STUDENT)
   familyId         String?
@@ -185,7 +186,7 @@ model LessonStep {
 
 model Video {
   id             String   @id @default(cuid())
-  streamUid      String   @unique // Cloudflare Stream video id
+  s3Key          String   @unique // HLS folder in S3, e.g. hls/beginner/pawn/intro/ (index.m3u8 inside)
   durationSec    Int?
   captionsStatus String   @default("PENDING")
   chapters       Json?    // [{ title, startSec }]
@@ -339,6 +340,7 @@ model Entitlement {
   createdAt DateTime          @default(now())
 
   @@index([userId, validTo])
+  @@index([sourceRef])
 }
 
 model TermEnrollment {
@@ -358,6 +360,7 @@ model Payment {
   id              String   @id @default(cuid())
   stripePaymentId String   @unique
   userId          String
+  planCode        String?
   amountCents     Int
   currency        String   @default("usd")
   status          String
