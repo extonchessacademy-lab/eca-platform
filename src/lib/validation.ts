@@ -12,3 +12,17 @@ export const reviewSubmissionSchema = z.object({
 });
 
 export type ReviewSubmission = z.infer<typeof reviewSubmissionSchema>;
+
+/** Lesson player heartbeat: where the student is in the video. */
+export const videoProgressSchema = z.object({
+  positionSec: z.number().min(0).max(6 * 3600),
+  durationSec: z.number().positive().max(6 * 3600).optional(),
+});
+
+/** One checkpoint answer, as squares (the server replays it with chess.js). */
+export const checkpointAnswerSchema = z.object({
+  stepId: z.string().min(1).max(40),
+  from: z.string().regex(/^[a-h][1-8]$/),
+  to: z.string().regex(/^[a-h][1-8]$/),
+  promotion: z.enum(["q", "r", "b", "n"]).optional(),
+});

@@ -47,6 +47,7 @@ model User {
   games            Game[]
   aiUsage          AiUsage[]
   xpEvents         XpEvent[]
+  checkpointTries  CheckpointAttempt[]
   achievements     UserAchievement[]
   notifications    Notification[]
   policyAcks       PolicyAck[]
@@ -180,8 +181,23 @@ model LessonStep {
   prompt        String?
   hint          String?
   explanation   String?
+  attempts      CheckpointAttempt[]
 
   @@unique([lessonId, order])
+}
+
+/// One answer to a lesson checkpoint. Drives first-try XP and coach accuracy stats.
+model CheckpointAttempt {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id])
+  stepId    String
+  step      LessonStep @relation(fields: [stepId], references: [id])
+  move      String     // UCI as played
+  correct   Boolean
+  createdAt DateTime   @default(now())
+
+  @@index([userId, stepId])
 }
 
 model Video {
@@ -422,6 +438,7 @@ model XpEvent {
   refId     String?
   createdAt DateTime @default(now())
 
+  @@unique([userId, reason, refId]) // one award per thing (refId null = repeatable)
   @@index([userId, createdAt])
 }
 
