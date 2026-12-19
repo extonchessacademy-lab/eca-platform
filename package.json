@@ -17,7 +17,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
     "stripe:sync": "tsx scripts/stripe-sync.ts",
-    "video:transcode": "tsx scripts/transcode-hls.ts"
+    "video:transcode": "tsx scripts/transcode-hls.ts",
+    "video:local": "tsx scripts/hls-local.ts"
   },
   "dependencies": {
     "@aws-sdk/cloudfront-signer": "^3.1185.0",

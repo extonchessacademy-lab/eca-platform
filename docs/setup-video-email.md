@@ -87,3 +87,15 @@ Signed cookies only reach CloudFront when the app and video host share a parent 
    | `ADMIN_ALERT_EMAIL` | comma-separated admin addresses |
 
    Redeploy. Test: submit a review on the site; admins get an alert email.
+
+## Free option: encode on your own PC (no MediaConvert)
+
+Needs ffmpeg (`winget install Gyan.FFmpeg`) and `s3:PutObject` on `ecastore/hls/*` for eca-ops (see `infra/terraform/iam-eca-ops-policy.json`).
+
+```powershell
+$env:AWS_PROFILE="eca"
+npm run video:local -- --src "C:\path\to\videos" --course beginner/bishop --match traps --dry-run
+npm run video:local -- --src "C:\path\to\videos" --course beginner/bishop --match traps
+```
+
+It writes 1080p + 720p HLS to `s3://ecastore/hls/{track}/{level}/{name}/`, the same layout MediaConvert produces, and skips videos already uploaded.

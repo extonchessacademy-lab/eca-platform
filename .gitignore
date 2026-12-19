@@ -58,3 +58,4 @@ cf-private.b64
 tfplan
 *.tfplan
 crash.log
+.hls-work/

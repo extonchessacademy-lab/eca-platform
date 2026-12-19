@@ -14,7 +14,7 @@
       "Sid": "UploadCourseVideos",
       "Effect": "Allow",
       "Action": "s3:PutObject",
-      "Resource": "arn:aws:s3:::ecastore/chess/*"
+      "Resource": ["arn:aws:s3:::ecastore/chess/*", "arn:aws:s3:::ecastore/hls/*"]
     },
     {
       "Sid": "CloudFront",
