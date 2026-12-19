@@ -24,3 +24,10 @@ test("protected areas are not open without sign-in", async ({ request }) => {
   const res = await request.get("/admin", { maxRedirects: 0 });
   expect([302, 307, 401, 403, 404, 503]).toContain(res.status());
 });
+
+test("quest map and lessons need sign-in", async ({ request }) => {
+  for (const path of ["/learn", "/learn/beginner/pawn", "/learn/lesson/demo"]) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect([302, 307, 401, 403, 404, 503], path).toContain(res.status());
+  }
+});
