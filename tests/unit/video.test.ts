@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generateKeyPairSync } from "node:crypto";
 import { getSignedCookies } from "@aws-sdk/cloudfront-signer";
-import { cookiePolicy, decodePrivateKey, hlsCoursePath, hlsKeyFor, isLevel, isTrack, videoConfig } from "@/lib/video";
+import { cookiePolicy, decodePrivateKey, hlsCoursePath, hlsKeyFor, hlsKeyForCourse, isLevel, isTrack, videoConfig } from "@/lib/video";
 
 describe("video paths", () => {
   it("maps originals to an HLS folder", () => {
@@ -11,6 +11,13 @@ describe("video paths", () => {
     expect(() => hlsKeyFor("chess/expert/pawn/a.mp4")).toThrow();
     expect(() => hlsKeyFor("other/beginner/pawn/a.mp4")).toThrow();
     expect(() => hlsKeyFor("chess/beginner/pawn/notes.pdf")).toThrow();
+  });
+  it("places originals from other folders into a chosen course", () => {
+    expect(hlsKeyForCourse("chess/demo/chess_traps_1_g001.mp4", "beginner", "bishop")).toBe("hls/beginner/bishop/chess-traps-1-g001/");
+    expect(hlsKeyForCourse("chess/demo/classical_attacking_games_Prophylaxis_In_Attack.mp4", "beginner", "rook")).toBe(
+      "hls/beginner/rook/classical-attacking-games-prophylaxis-in-attack/",
+    );
+    expect(() => hlsKeyForCourse("other/a.mp4", "beginner", "rook")).toThrow();
   });
   it("validates track and level", () => {
     expect(isTrack("advanced")).toBe(true);

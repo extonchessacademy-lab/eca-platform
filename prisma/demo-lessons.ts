@@ -3,6 +3,8 @@
  * Every position is checked in tests/unit/demo-lessons.test.ts (legal FEN, answer is legal).
  * Replace or archive these from the authoring tool (week 6).
  */
+import { hlsKeyFor } from "../src/lib/video";
+
 type Step = {
   type: "INFO" | "FIND_MOVE";
   fen?: string;
@@ -15,7 +17,7 @@ export interface DemoCourse {
   track: "beginner" | "intermediate" | "advanced";
   level: "pawn" | "knight" | "bishop" | "rook" | "queen" | "king";
   module: string;
-  lessons: { title: string; videoS3Key?: string; steps: Step[] }[];
+  lessons: { title: string; videoS3Key?: string; durationSec?: number; steps: Step[] }[];
 }
 
 export const DEMO_LESSONS: DemoCourse[] = [
@@ -108,4 +110,35 @@ export const DEMO_LESSONS: DemoCourse[] = [
       },
     ],
   },
+  {
+    track: "beginner",
+    level: "bishop",
+    module: "Chess traps (demo)",
+    lessons: [
+      video("bishop", "chess_traps_1_g001", "Chess Traps · Game 1", 264),
+      video("bishop", "chess_traps_1_g002", "Chess Traps · Game 2", 370),
+      video("bishop", "chess_traps_1_g003", "Chess Traps · Game 3", 347),
+      video("bishop", "chess_traps_1_g004", "Chess Traps · Game 4", 232),
+      video("bishop", "chess_traps_1_g005", "Chess Traps · Game 5", 400),
+      video("bishop", "chess_traps_1_g006", "Chess Traps · Game 6", 328),
+      video("bishop", "chess_traps_1_g007", "Chess Traps · Game 7", 416),
+      video("bishop", "the_chess_traps_by_eca", "The Chess Traps by ECA", 408),
+    ],
+  },
+  {
+    track: "beginner",
+    level: "rook",
+    module: "Classical attacking games (demo)",
+    lessons: [
+      video("rook", "classical_attacking_games_by_eca_g001", "Classical Attacking Game 1", 879),
+      video("rook", "classical_attacking_games_by_eca_g002", "Classical Attacking Game 2", 832),
+      video("rook", "classical_attacking_games_by_eca_g003", "Classical Attacking Game 3", 782),
+      video("rook", "classical_attacking_games_Prophylaxis_In_Attack", "Prophylaxis in Attack", 917),
+    ],
+  },
 ];
+
+/** A video-only lesson. Originals are in s3://ecastore/chess/demo/; the transcode places HLS in this course (--course beginner/{level}). */
+function video(level: DemoCourse["level"], file: string, title: string, durationSec: number) {
+  return { title, videoS3Key: hlsKeyFor(`chess/beginner/${level}/${file}.mp4`), durationSec, steps: [] as Step[] };
+}

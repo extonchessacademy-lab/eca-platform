@@ -44,7 +44,7 @@ async function main() {
     const mod = await db.module.create({ data: { courseId: course.id, title: demo.module, order: 1 } });
     for (const [i, l] of demo.lessons.entries()) {
       const video = l.videoS3Key
-        ? await db.video.upsert({ where: { s3Key: l.videoS3Key }, update: {}, create: { s3Key: l.videoS3Key } })
+        ? await db.video.upsert({ where: { s3Key: l.videoS3Key }, update: {}, create: { s3Key: l.videoS3Key, durationSec: l.durationSec } })
         : null;
       await db.lesson.create({
         data: {
