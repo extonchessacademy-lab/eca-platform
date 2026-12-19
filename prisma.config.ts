@@ -3,12 +3,22 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+/**
+ * Migrations need a direct (unpooled) connection: `prisma migrate deploy` takes a Postgres advisory lock,
+ * which can hang behind Neon's PgBouncer pooler (P1002). The app keeps using the pooled DATABASE_URL.
+ * DIRECT_URL wins if set; otherwise a Neon "-pooler" host is turned into its direct host.
+ */
+export function migrationUrl(env: Record<string, string | undefined> = process.env): string | undefined {
+  if (env.DIRECT_URL) return env.DIRECT_URL;
+  return env.DATABASE_URL?.replace(/(@[^/@]*?)-pooler\./, "$1.");
+}
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url: migrationUrl(),
   },
 });
