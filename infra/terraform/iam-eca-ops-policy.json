@@ -11,6 +11,12 @@
       "Resource": ["arn:aws:s3:::ecastore", "arn:aws:s3:::ecastore/*"]
     },
     {
+      "Sid": "UploadCourseVideos",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::ecastore/chess/*"
+    },
+    {
       "Sid": "CloudFront",
       "Effect": "Allow",
       "Action": "cloudfront:*",
