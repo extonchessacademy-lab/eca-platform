@@ -138,7 +138,7 @@ export const DEMO_LESSONS: DemoCourse[] = [
   },
 ];
 
-/** A video-only lesson for an original uploaded to s3://ecastore/chess/{track}/{level}/{file}.mp4 and transcoded to HLS. */
+/** A video-only lesson. Originals are in s3://ecastore/chess/demo/; the transcode places HLS in this course (--course beginner/{level}). */
 function video(level: DemoCourse["level"], file: string, title: string, durationSec: number) {
   return { title, videoS3Key: hlsKeyFor(`chess/beginner/${level}/${file}.mp4`), durationSec, steps: [] as Step[] };
 }

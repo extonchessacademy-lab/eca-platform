@@ -2,16 +2,22 @@
  * Submits AWS MediaConvert jobs that turn originals in s3://$S3_BUCKET/chess/... into HLS (1080p + 720p)
  * under s3://$S3_BUCKET/hls/... Skips videos that already have an index.m3u8. Safe to re-run.
  *   npx tsx scripts/transcode-hls.ts [--dry-run] [--prefix chess/beginner/pawn/]
+ * Originals outside chess/{track}/{level}/ (e.g. chess/demo/) need a target course and usually a filter:
+ *   npx tsx scripts/transcode-hls.ts --prefix chess/demo/ --course beginner/bishop --match traps
  * Needs: AWS_REGION, S3_BUCKET, MEDIACONVERT_ROLE_ARN and AWS credentials (ECA_AWS_* or the default chain).
  */
 import "dotenv/config";
 import { S3Client, ListObjectsV2Command, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { MediaConvertClient, CreateJobCommand, type Output } from "@aws-sdk/client-mediaconvert";
-import { hlsKeyFor } from "../src/lib/video";
+import { hlsKeyFor, hlsKeyForCourse, isLevel, isTrack } from "../src/lib/video";
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const prefix = args.includes("--prefix") ? args[args.indexOf("--prefix") + 1] : "chess/";
+const flag = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const [courseTrack, courseLevel] = (flag("--course") ?? "").split("/");
+if (flag("--course") && (!isTrack(courseTrack) || !isLevel(courseLevel))) throw new Error("--course must be track/level, e.g. beginner/bishop");
+const match = flag("--match") ? new RegExp(flag("--match")!, "i") : null;
 const region = process.env.AWS_REGION ?? "us-east-1";
 const bucket = process.env.S3_BUCKET ?? "ecastore";
 const role = process.env.MEDIACONVERT_ROLE_ARN;
@@ -45,7 +51,8 @@ async function main() {
     token = page.NextContinuationToken;
     for (const obj of page.Contents ?? []) {
       if (!obj.Key || !/\.(mp4|mov|m4v)$/i.test(obj.Key)) continue;
-      const out = hlsKeyFor(obj.Key);
+      if (match && !match.test(obj.Key)) continue;
+      const out = isTrack(courseTrack) && isLevel(courseLevel) ? hlsKeyForCourse(obj.Key, courseTrack, courseLevel) : hlsKeyFor(obj.Key);
       const exists = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: `${out}index.m3u8` })).then(() => true, () => false);
       if (exists) { console.log(`skip  ${obj.Key} (already transcoded)`); continue; }
       console.log(`${dryRun ? "would" : "queue"} ${obj.Key} -> s3://${bucket}/${out}`);

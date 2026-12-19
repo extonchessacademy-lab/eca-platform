@@ -25,6 +25,17 @@ export function hlsKeyFor(originalKey: string): string {
   return `hls/${m[1]}/${m[2]}/${name}/`;
 }
 
+/**
+ * HLS folder for an original stored outside the curriculum layout (e.g. chess/demo/x.mp4),
+ * placed in a chosen course so its signed cookies cover it.
+ */
+export function hlsKeyForCourse(originalKey: string, track: Track, level: Level): string {
+  const m = /^chess\/(?:[^/]+\/)*([^/]+)\.(mp4|mov|m4v)$/i.exec(originalKey);
+  if (!m) throw new Error(`Unexpected original key: ${originalKey}`);
+  const name = m[1].toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `hls/${track}/${level}/${name}/`;
+}
+
 /** CloudFront custom policy: wildcard on one course folder, hard expiry. */
 export function cookiePolicy(domain: string, track: Track, level: Level, expiresAt: Date): string {
   return JSON.stringify({
