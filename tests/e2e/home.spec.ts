@@ -4,7 +4,9 @@ import AxeBuilder from "@axe-core/playwright";
 test("home page renders the hero and primary CTA", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("chess journey");
-  await expect(page.getByRole("link", { name: "Start learning" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Register for a term" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What parents say" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Registration" })).toBeVisible();
 });
 
 test("home page has no horizontal overflow", async ({ page }) => {

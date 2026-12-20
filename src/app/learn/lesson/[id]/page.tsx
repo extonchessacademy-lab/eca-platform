@@ -21,7 +21,7 @@ async function Lesson({ params }: { params: PageProps<"/learn/lesson/[id]">["par
   if (!lesson) {
     return (
       <p>
-        This lesson needs an active plan. <Link className="font-semibold underline" href="/plans">See plans</Link>
+        This lesson needs an active plan. <Link className="font-semibold text-gold-ink underline" href="/plans">See plans</Link>
       </p>
     );
   }
@@ -51,12 +51,14 @@ async function Lesson({ params }: { params: PageProps<"/learn/lesson/[id]">["par
   const next = node.level.lessons[idx + 1];
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link href={back} className="text-sm underline">
-        ← {node.level.title}
-      </Link>
-      <h1 className="font-display text-3xl font-extrabold">{lesson.title}</h1>
-      {lesson.video && !video && <p className="rounded-xl border border-current/20 p-3 text-sm">Video is not available right now.</p>}
+    <div className="flex flex-col gap-4">
+      <div>
+        <Link href={back} className="text-sm text-muted hover:text-ink">
+          {node.track.title.replace(/ Track$/, "")} › {node.level.title} › Lesson {idx + 1} of {node.level.lessons.length}
+        </Link>
+        <h1 className="mt-1 font-display text-[1.7rem] font-bold">{lesson.title}</h1>
+      </div>
+      {lesson.video && !video && <p className="card m-0 text-sm">Video is not available right now.</p>}
       <LessonClient
         lessonId={lesson.id}
         video={video}
@@ -72,7 +74,7 @@ async function Lesson({ params }: { params: PageProps<"/learn/lesson/[id]">["par
 
 export default function LessonPage(props: PageProps<"/learn/lesson/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-4xl px-6 py-10">
+    <main className="w-full max-w-4xl">
       <Suspense fallback={<p>Loading lesson…</p>}>
         <Lesson params={props.params} />
       </Suspense>

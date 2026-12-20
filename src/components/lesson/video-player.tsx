@@ -98,7 +98,7 @@ export function VideoPlayer({ lessonId, src, track, level, startAt, chapters, on
   return (
     <section aria-label="Lesson video" className="flex flex-col gap-2">
       {error ? (
-        <p role="alert" className="rounded-xl border border-current/20 p-4">{error}</p>
+        <p role="alert" className="card m-0">{error}</p>
       ) : (
         <video
           ref={ref}
@@ -135,7 +135,7 @@ export function VideoPlayer({ lessonId, src, track, level, startAt, chapters, on
             <li key={c.startSec}>
               <button
                 type="button"
-                className="rounded-full border border-current/30 px-3 py-1"
+                className="rounded-full border border-line bg-surface px-3 py-1"
                 onClick={() => {
                   if (ref.current) ref.current.currentTime = c.startSec;
                 }}

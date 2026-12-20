@@ -1,7 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
 
-const isProtected = createRouteMatcher(["/learn(.*)", "/parent(.*)", "/coach(.*)", "/admin(.*)", "/api/private(.*)"]);
+const isProtected = createRouteMatcher(["/learn(.*)", "/lessons(.*)", "/parent(.*)", "/coach(.*)", "/admin(.*)", "/api/private(.*)"]);
 const authConfigured = Boolean(process.env.CLERK_SECRET_KEY && process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
 const withClerk = clerkMiddleware(async (auth, req) => {

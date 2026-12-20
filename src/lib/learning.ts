@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "./db";
 import { hasAccess } from "./entitlements";
 import { BADGES, earnedBadgeCodes } from "./badges";
@@ -184,8 +185,8 @@ export async function refreshBadges(userId: string): Promise<string[]> {
   return fresh.map((b) => b.title);
 }
 
-/** XP, level, streak and badges for the stats bar. */
-export async function learnerStats(userId: string) {
+/** XP, level, streak and badges. Cached per request (shell + quest map). */
+export const learnerStats = cache(async (userId: string) => {
   const [profile, owned] = await Promise.all([
     db().studentProfile.findUnique({ where: { userId } }),
     db().userAchievement.findMany({ where: { userId }, include: { achievement: true }, orderBy: { awardedAt: "asc" } }),
@@ -196,4 +197,4 @@ export async function learnerStats(userId: string) {
     streakDays: profile?.streakDays ?? 0,
     badges: owned.map((o) => ({ code: o.achievement.code, title: o.achievement.title, description: o.achievement.description })),
   };
-}
+});

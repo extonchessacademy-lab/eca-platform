@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "./db";
 
@@ -8,8 +9,9 @@ export const authConfigured = () =>
 /**
  * Data access layer: the signed-in app user, created on first sight from Clerk.
  * Lazy sync means no Clerk webhook is needed for week 2. Returns null when signed out.
+ * Cached per request: the app shell (sidebar, top bar) and the page all ask for it.
  */
-export async function getAppUser() {
+export const getAppUser = cache(async function getAppUser() {
   if (!authConfigured()) return null;
   const { userId: clerkId } = await auth();
   if (!clerkId) return null;
@@ -23,4 +25,4 @@ export async function getAppUser() {
     update: {},
     create: { clerkId, email, displayName },
   });
-}
+});
