@@ -16,9 +16,14 @@ describe("local HLS encoder", () => {
     expect(a.at(-1)).toBe("out/x/%v/index.m3u8");
     expect(a[a.indexOf("-hls_playlist_type") + 1]).toBe("vod");
   });
+  it("fills audio gaps with silence (native players stall on them)", () => {
+    const graph = ffmpegArgs("in.mp4", "out/x")[ffmpegArgs("in.mp4", "out/x").indexOf("-filter_complex") + 1];
+    expect(graph).toContain("aresample=async=1:first_pts=0");
+    expect(ffmpegArgs("in.mp4", "out/x")).toContain("[a1]");
+  });
   it("drops audio mapping for silent sources", () => {
     const a = ffmpegArgsNoAudio("in.mp4", "out/x");
-    expect(a).not.toContain("0:a:0?");
+    expect(a[a.indexOf("-filter_complex") + 1]).not.toContain("aresample");
     expect(a).not.toContain("-c:a");
     expect(a[a.indexOf("-var_stream_map") + 1]).toBe("v:0,name:1080p v:1,name:720p");
   });
