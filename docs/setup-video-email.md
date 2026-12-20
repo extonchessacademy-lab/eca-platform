@@ -90,6 +90,8 @@ Signed cookies only reach CloudFront when the app and video host share a parent 
 
 ## Free option: encode on your own PC (no MediaConvert)
 
+Step-by-step guide: [docs/runbooks/add-video.md](runbooks/add-video.md).
+
 Needs ffmpeg (`winget install Gyan.FFmpeg`) and `s3:PutObject` on `ecastore/hls/*` for eca-ops (see `infra/terraform/iam-eca-ops-policy.json`).
 
 ```powershell
