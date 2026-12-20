@@ -138,7 +138,11 @@ export const DEMO_LESSONS: DemoCourse[] = [
   },
 ];
 
-/** A video-only lesson. Originals are in s3://ecastore/chess/demo/; the transcode places HLS in this course (--course beginner/{level}). */
-function video(level: DemoCourse["level"], file: string, title: string, durationSec: number) {
-  return { title, videoS3Key: hlsKeyFor(`chess/beginner/${level}/${file}.mp4`), durationSec, steps: [] as Step[] };
+/**
+ * A video-only lesson. `file` is the original file name without .mp4; its HLS folder is
+ * hls/{track}/{level}/{slug}/, which is where `npm run video:local -- --course {track}/{level}` uploads it.
+ * See docs/runbooks/add-video.md.
+ */
+function video(level: DemoCourse["level"], file: string, title: string, durationSec: number, track: DemoCourse["track"] = "beginner") {
+  return { title, videoS3Key: hlsKeyFor(`chess/${track}/${level}/${file}.mp4`), durationSec, steps: [] as Step[] };
 }
