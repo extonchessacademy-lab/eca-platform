@@ -17,7 +17,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 
 /**
  * HLS player for the private CloudFront host. Gets signed cookies first, then plays with hls.js
- * (or native HLS on Safari). Saves the resume point every 10s, on pause/end and when the tab hides.
+ * (native HLS only where hls.js can't run, e.g. older iPhones). Saves the resume point every 10s, on pause/end and when the tab hides.
  */
 export function VideoPlayer({ lessonId, src, track, level, startAt, chapters, onSaved }: VideoProps & { onSaved: (r: SaveResult) => void }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -56,14 +56,13 @@ export function VideoPlayer({ lessonId, src, track, level, startAt, chapters, on
       }
       const video = ref.current;
       if (!video) return;
-      if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = src;
-        return;
-      }
+      // Prefer hls.js wherever Media Source Extensions exist. Chrome now reports native HLS support, but its
+      // built-in player stalls on audio gaps that hls.js handles. Native HLS is the fallback (older iPhones).
       const { default: HlsCtor } = await import("hls.js");
       if (cancelled) return;
       if (!HlsCtor.isSupported()) {
-        setError("This browser cannot play the lesson video.");
+        if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = src;
+        else setError("This browser cannot play the lesson video.");
         return;
       }
       hls = new HlsCtor({ xhrSetup: (xhr) => { xhr.withCredentials = true; } });
