@@ -58,19 +58,19 @@ export function LessonClient({ lessonId, video, steps, stepsPassed, completed, b
       )}
 
       {done ? (
-        <section aria-live="polite" className="flex flex-col gap-3 rounded-2xl border-2 border-[#c9a227] p-5">
+        <section aria-live="polite" className="card flex flex-col gap-3 border-2 border-gold p-5">
           <p className="font-display text-2xl font-extrabold">Lesson complete!</p>
-          {earned.xp > 0 && <p className="text-gold font-semibold">+{earned.xp} XP</p>}
+          {earned.xp > 0 && <p className="m-0"><span className="inline-block rounded-full bg-gold px-2.5 py-0.5 font-extrabold text-on-gold">+{earned.xp} XP</span></p>}
           {earned.badges.length > 0 && <p>New badge: {earned.badges.join(", ")} 🏅</p>}
           <div className="flex flex-wrap gap-3">
             {nextHref && (
-              <Link href={nextHref} className="rounded-full bg-foreground px-5 py-2 font-semibold text-background">Next lesson</Link>
+              <Link href={nextHref} className="btn btn-gold">Next lesson</Link>
             )}
-            <Link href={backHref} className="rounded-full border border-current px-5 py-2 font-semibold">Back to level</Link>
+            <Link href={backHref} className="btn btn-ghost">Back to level</Link>
           </div>
         </section>
       ) : (
-        video && passed >= graded.length && <p className="text-sm opacity-80">Watch the video to the end to finish this lesson.</p>
+        video && passed >= graded.length && <p className="text-sm text-muted">Watch the video to the end to finish this lesson.</p>
       )}
     </div>
   );

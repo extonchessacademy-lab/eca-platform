@@ -98,7 +98,7 @@ export function Checkpoint({ lessonId, step, number, total, onPassed }: {
   }
 
   return (
-    <section aria-label={`Checkpoint ${number} of ${total}`} className="flex flex-col gap-3 rounded-2xl border border-current/15 p-4">
+    <section aria-label={`Checkpoint ${number} of ${total}`} className="card flex flex-col gap-3">
       <p className="text-sm font-semibold">Checkpoint {number} of {total} · {orientation === "white" ? "White" : "Black"} to move</p>
       {step.prompt && <p className="font-display text-lg font-bold">{step.prompt}</p>}
       <div className="w-full max-w-md self-center">
@@ -108,7 +108,7 @@ export function Checkpoint({ lessonId, step, number, total, onPassed }: {
             position: fen,
             boardOrientation: orientation,
             allowDragging: !solved && !busy,
-            squareStyles: selected ? { [selected]: { boxShadow: "inset 0 0 0 4px #c9a227" } } : {},
+            squareStyles: selected ? { [selected]: { boxShadow: "inset 0 0 0 4px #ffc83d" } } : {},
             onPieceDrop: ({ sourceSquare, targetSquare }) => {
               if (!targetSquare) return false;
               void submit(sourceSquare as Square, targetSquare as Square);

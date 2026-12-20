@@ -26,3 +26,19 @@ export const checkpointAnswerSchema = z.object({
   to: z.string().regex(/^[a-h][1-8]$/),
   promotion: z.enum(["q", "r", "b", "n"]).optional(),
 });
+
+/** Home page registration inquiry (term classes, 1-on-1 or library). Emailed to ECA; not stored. */
+export const registrationSchema = z.object({
+  parentName: z.string().trim().min(2).max(80),
+  email: z.email().max(120),
+  childName: z.string().trim().min(1).max(80),
+  childAge: z.coerce.number().int().min(6).max(16),
+  experience: z.enum(["New to chess", "Knows how pieces move", "Plays in tournaments"]),
+  interest: z.enum(["Group classes", "1-on-1 coaching", "Self-paced library"]),
+  location: z.string().trim().max(120).optional().default(""),
+  rating: z.string().trim().max(40).optional().default(""),
+  goals: z.string().trim().max(1500).optional().default(""),
+  website: z.string().max(0).optional(), // honeypot: must stay empty
+});
+
+export type Registration = z.infer<typeof registrationSchema>;

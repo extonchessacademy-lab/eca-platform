@@ -19,16 +19,18 @@ async function Level({ params }: { params: PageProps<"/learn/[track]/[level]">["
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={`/learn?track=${track.slug}`} className="text-sm underline">
-        ← {track.title} quest map
-      </Link>
-      <h1 className="font-display text-3xl font-extrabold">
-        {level.title}
-        {level.boss && <span className="ml-3 rounded-full border border-current px-2 py-0.5 align-middle text-sm">Boss check</span>}
-      </h1>
+      <div>
+        <Link href={`/learn?track=${track.slug}`} className="text-sm text-muted hover:text-ink">
+          {track.title} › {level.title}
+        </Link>
+        <h1 className="mt-1 font-display text-[1.7rem] font-bold">
+          {level.title}
+          {level.boss && <span className="ml-3 rounded-md bg-[#b3261e] px-2 py-0.5 align-middle text-xs font-extrabold text-white">BOSS CHECK</span>}
+        </h1>
+      </div>
       {!level.access && (
-        <p className="rounded-xl border border-current/20 p-4">
-          Lessons in this level need an active plan. <Link className="font-semibold underline" href="/plans">See plans</Link>
+        <p className="card m-0">
+          Lessons in this level need an active plan. <Link className="font-semibold text-gold-ink underline" href="/plans">See plans</Link>
         </p>
       )}
       {level.state === "locked" ? (
@@ -36,15 +38,16 @@ async function Level({ params }: { params: PageProps<"/learn/[track]/[level]">["
       ) : level.lessons.length === 0 ? (
         <p>Lessons for this level are coming soon.</p>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <ol className="m-0 flex list-none flex-col gap-3 p-0">
           {level.lessons.map((lesson, i) => {
             const open = level.access && lesson.state !== "locked";
             const inner = (
               <>
                 <span className="font-display text-lg font-bold">
+                  {lesson.state === "done" ? "✓ " : lesson.state === "active" ? "▶ " : ""}
                   {i + 1}. {lesson.title}
                 </span>
-                <span className="text-sm opacity-80">
+                <span className="text-sm text-muted">
                   {LABEL[lesson.state]}
                   {lesson.hasVideo && " · video"}
                   {lesson.gradedSteps > 0 && ` · ${lesson.gradedSteps} checkpoint${lesson.gradedSteps > 1 ? "s" : ""}`}
@@ -56,14 +59,14 @@ async function Level({ params }: { params: PageProps<"/learn/[track]/[level]">["
                 {open ? (
                   <Link
                     href={`/learn/lesson/${lesson.id}`}
-                    className={`flex flex-col rounded-2xl border p-4 hover:bg-current/5 ${
-                      lesson.state === "active" ? "border-foreground" : lesson.state === "done" ? "border-[#c9a227]" : "border-current/20"
+                    className={`card flex flex-col border-2 transition hover:-translate-y-0.5 ${
+                      lesson.state === "active" ? "border-gold" : lesson.state === "done" ? "border-good" : "border-line"
                     }`}
                   >
                     {inner}
                   </Link>
                 ) : (
-                  <div className="flex flex-col rounded-2xl border border-current/15 p-4 opacity-60" aria-disabled="true">
+                  <div className="card flex flex-col opacity-60" aria-disabled="true">
                     {inner}
                   </div>
                 )}
@@ -78,7 +81,7 @@ async function Level({ params }: { params: PageProps<"/learn/[track]/[level]">["
 
 export default function LevelPage(props: PageProps<"/learn/[track]/[level]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+    <main className="w-full max-w-3xl">
       <Suspense fallback={<p>Loading lessons…</p>}>
         <Level params={props.params} />
       </Suspense>

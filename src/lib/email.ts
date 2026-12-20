@@ -9,7 +9,7 @@ let client: Resend | null = null;
 
 export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 
-export async function sendEmail(msg: { to: string | string[]; subject: string; text: string; html?: string }) {
+export async function sendEmail(msg: { to: string | string[]; subject: string; text: string; html?: string; replyTo?: string }) {
   if (!emailConfigured()) {
     console.warn(`[email] skipped (Resend not configured): ${msg.subject}`);
     return { sent: false as const };

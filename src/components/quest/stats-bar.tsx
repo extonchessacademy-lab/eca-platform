@@ -1,54 +1,86 @@
-import { levelProgress } from "@/lib/quest";
-import { XP_PER_LEVEL } from "@/lib/xp";
+import { BADGES } from "@/lib/badges";
+import { nextRank, rankForLevel, xpInLevel } from "@/lib/rank";
 
 export interface StatsBarProps {
+  name: string;
+  trackTitle: string | null;
   xp: number;
   level: number;
   streakDays: number;
   badges: { code: string; title: string; description: string }[];
 }
 
-/** XP, level, streak and badges. Gold is for rewards only. */
-export function StatsBar({ xp, level, streakDays, badges }: StatsBarProps) {
-  const pct = levelProgress(xp, XP_PER_LEVEL);
+const nf = new Intl.NumberFormat("en-US");
+
+/** Quest map hero card (prototype): welcome, rank, XP bar to the next rank, streak and badge count. Gold is for rewards only. */
+export function StatsBar({ name, trackTitle, xp, level, streakDays, badges }: StatsBarProps) {
+  const { have, need } = xpInLevel(xp);
+  const next = nextRank(level);
   return (
-    <section aria-label="Your progress" className="grid gap-4 rounded-2xl border border-current/15 p-5 sm:grid-cols-[2fr_1fr_2fr]">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-semibold">
-          Level {level} · <span className="text-gold">{xp} XP</span>
-        </p>
-        <div
-          role="progressbar"
-          aria-label={`Level ${level} progress`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-          className="h-3 w-full overflow-hidden rounded-full bg-current/10"
-        >
-          <div className="h-full rounded-full bg-[#c9a227]" style={{ width: `${pct}%` }} />
+    <section aria-label="Your progress" className="card grid items-center gap-4 md:grid-cols-[1fr_auto]">
+      <div>
+        <h1 className="font-display text-[1.7rem] font-bold">Welcome back, {name}! ♟️</h1>
+        <div className="text-muted">
+          {trackTitle && <>{trackTitle} · </>}Level <b className="text-ink">{level}</b> · Rank: <b className="text-ink">{rankForLevel(level)}</b>
         </div>
-        <p className="text-xs opacity-75">{XP_PER_LEVEL - (xp % XP_PER_LEVEL)} XP to level {level + 1}</p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+          <div
+            className="xp-bar min-w-[200px] flex-1"
+            role="progressbar"
+            aria-label={`Level ${level} progress`}
+            aria-valuemin={0}
+            aria-valuemax={need}
+            aria-valuenow={have}
+          >
+            <i style={{ width: `${Math.round((have / need) * 100)}%` }} />
+          </div>
+          <span className="text-sm text-muted">
+            {nf.format(have)} / {nf.format(need)} XP to level {level + 1}
+            {next && rankForLevel(level + 1) !== rankForLevel(level) && <> · <b className="text-ink">{next}</b></>}
+          </span>
+        </div>
       </div>
-      <div className="flex flex-col">
-        <p className="text-sm font-semibold">Study streak</p>
-        <p className="font-display text-2xl font-extrabold">
-          {streakDays} <span className="text-base font-semibold">{streakDays === 1 ? "day" : "days"}</span>
-        </p>
+      <div className="flex gap-2.5">
+        <div className="card flex flex-col px-3.5 py-2.5">
+          <span className="text-sm text-muted">Streak</span>
+          <b className="font-display text-xl">🔥 {streakDays} {streakDays === 1 ? "day" : "days"}</b>
+        </div>
+        <div className="card flex flex-col px-3.5 py-2.5">
+          <span className="text-sm text-muted">Badges</span>
+          <b className="font-display text-xl">🏅 {badges.length} / {BADGES.length}</b>
+        </div>
       </div>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-semibold">Badges</p>
-        {badges.length === 0 ? (
-          <p className="text-xs opacity-75">Finish your first lesson to earn a badge.</p>
-        ) : (
-          <ul className="flex flex-wrap gap-2">
-            {badges.map((b) => (
-              <li key={b.code} title={b.description} className="rounded-full border border-[#c9a227] px-3 py-1 text-xs font-semibold">
-                {b.title}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+    </section>
+  );
+}
+
+const BADGE_ICON: Record<string, string> = {
+  FIRST_STEPS: "👣",
+  TACTICAL_SPOTTER: "🎯",
+  ON_A_ROLL: "🔥",
+  BEGINNER_CHAMPION: "🌱",
+  ENDGAME_TECHNICIAN: "🏰",
+};
+
+/** All skill badges; ones not yet earned are greyed out with how to earn them. */
+export function BadgeGrid({ earned }: { earned: string[] }) {
+  return (
+    <section aria-labelledby="badges-h" className="card">
+      <h2 id="badges-h" className="mb-2 font-display text-[1.05rem] font-bold">Skill badges</h2>
+      <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 md:grid-cols-1">
+        {BADGES.map((b) => {
+          const on = earned.includes(b.code);
+          return (
+            <li key={b.code} className={`flex items-center gap-2 rounded-xl bg-surface-2 p-2 ${on ? "" : "opacity-60 grayscale"}`}>
+              <span aria-hidden className="text-2xl">{BADGE_ICON[b.code] ?? "🏅"}</span>
+              <div className="min-w-0">
+                <b className="block text-sm">{b.title}</b>
+                <span className="block text-xs text-muted">{on ? "Earned" : b.description}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
